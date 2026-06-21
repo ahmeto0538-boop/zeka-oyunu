@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arrow Escape</title>
+    
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3434186163148106" crossorigin="anonymous"></script>
+    <script>
+        window.adsbygoogle = window.adsbygoogle || [];
+        const adBreak = window.adBreak = function(o) { adsbygoogle.push(o); };
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #110d26, #070514);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            padding: 15px;
+        }
+
+        #top-panel {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(26, 21, 56, 0.6);
+            padding: 12px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 173, 181, 0.2);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        #level-info, #ad-info {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00adb5;
+            text-shadow: 0 0 8px rgba(0, 173, 181, 0.5);
+        }
+
+        #lives-info {
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        #special-warning {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ff4757;
+            height: 20px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 71, 87, 0.6);
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            background-color: #0d0b1e;
+            border-radius: 24px;
+            border: 2px solid #3f37c9;
+            box-shadow: 0 15px 40px rgba(63, 55, 201, 0.25);
+            display: block;
+        }
+
+        #level-success-msg {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 34px;
+            font-weight: 900;
+            color: #4cc9f0;
+            text-shadow: 0 0 20px rgba(76, 201, 240, 0.8);
+            background: rgba(7, 5, 20, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid #4cc9f0;
+            white-space: nowrap;
+            animation: pulse 1s infinite alternate;
+            z-index: 5;
+        }
+
+        #game-over-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(7, 5, 20, 0.9);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        .modal {
+            background: #161233;
+            border: 2px solid #ff4757;
+            border-radius: 30px;
+            padding: 30px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(255, 71, 87, 0.2);
+        }
+
+        .modal h1 {
+            color: #ff4757;
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 900;
+            text-shadow: 0 0 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .modal p {
+            font-size: 16px;
+            color: #b5b5c9;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1f8355, #2ecc71);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-bottom: 12px;
+            width: 100%;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #3f37c9, #4895ef);
+            box-shadow: 0 5px 15px rgba(63, 55, 201, 0.3);
+        }
+
+        #no-ads-msg {
+            font-size: 14px;
+            color: #ff4757;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.95); }
+            100% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="top-panel">
+        <div id="level-info">Level: <span id="current-level">1</span></div>
+        <div id="lives-info">❤️❤️❤️</div>
+        <div id="ad-info">Reklam Hakkı: <span id="ad-count">3</span></div>
+    </div>
+
+    <div id="special-warning"></div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div id="level-success-msg">LEVEL TAMAMLANDI</div>
+    </div>
+
+    <div id="game-over-screen">
+        <div class="modal">
+            <h1>OYUN BİTTI</h1>
+            <p id="game-over-reason">Canların tükendi!</p>
+            <button class="btn" id="ad-btn" onclick="reklamIzleVeCanAl()">💚 +1 Can Al (Reklam İzle)</button>
+            <p id="no-ads-msg"></p>
+            <button class="btn restart-btn" onclick="oyunuYenidenBaslat()">Yeniden Başlat</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const currentLevelDisplay = document.getElementById('current-level');
+        const livesInfoDisplay = document.getElementById('lives-info');
+        const adCountDisplay = document.getElementById('ad-count');
+        const specialWarning = document.getElementById('special-warning');
+        const levelSuccessMsg = document.getElementById('level-success-msg');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const adButton = document.getElementById('ad-btn');
+        const noAdsMsg = document.getElementById('no-ads-msg');
+
+        const YONLER = [
+            { ad: "SAG", aci: 0, dx: 1, dy: 0 },
+            { ad: "ASAGI", aci: Math.PI / 2, dx: 0, dy: 1 },
+            { ad: "SOL", aci: Math.PI, dx: -1, dy: 0 },
+            { ad: "YUKARI", aci: Math.PI * 1.5, dx: 0, dy: -1 }
+        ];
+
+        let level = 1;
+        let can = 3;
+        let reklamHakki = 3;
+        let oklar = [];
+        let seciliOk = null;
+        let oyunDurduruldu = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        class LongArrow {
+            constructor(x, y, uzunluk, yonIndex) {
+                this.x = x;
+                this.y = y;
+                this.uzunluk = uzunluk;
+                this.genislik = 24;
+                this.yon = YONLER[yonIndex];
+                this.durum = "sabit";
+                this.renk = "#4cc9f0";
+            }
+
+            getBounds() {
+                let yariUzunluk = this.uzunluk / 2;
+                let yariGenislik = this.genislik / 2;
+                if (this.yon.dx !== 0) {
+                    return {
+                        minX: this.x - yariUzunluk, maxX: this.x + yariUzunluk,
+                        minY: this.y - yariGenislik, maxY: this.y + yariGenislik
+                    };
+                } else {
+                    return {
+                        minX: this.x - yariGenislik, maxX: this.x + yariGenislik,
+                        minY: this.y - yariUzunluk, maxY: this.y + yariUzunluk
+                    };
+                }
+            }
+
+            ciz() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.yon.aci);
+
+                if (this.durum === "hatali") {
+                    ctx.fillStyle = "#ff4757";
+                    ctx.shadowColor = "#ff4757";
+                    ctx.shadowBlur = 15;
+                } else if (seciliOk === this) {
+                    ctx.fillStyle = "#7209b7";
+                    ctx.shadowColor = "#7209b7";
+                    ctx.shadowBlur = 10;
+                } else {
+                    ctx.fillStyle = this.renk;
+                    ctx.shadowColor = this.renk;
+                    ctx.shadowBlur = 8;
+                }
+
+                let L = this.uzunluk;
+                let W = this.genislik;
+
+                ctx.beginPath();
+                ctx.moveTo(L / 2, 0);
+                ctx.lineTo(L / 2 - 16, -W);
+                ctx.lineTo(L / 2 - 16, -W / 2);
+                ctx.lineTo(-L / 2, -W / 2);
+                ctx.lineTo(-L / 2, W / 2);
+                ctx.lineTo(L / 2 - 16, W / 2);
+                ctx.lineTo(L / 2 - 16, W);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            ekranDisindaMi() {
+                let bounds = this.getBounds();
+                return (bounds.maxX < 0 || bounds.minX > canvas.width || bounds.maxY < 0 || bounds.minY > canvas.height);
+            }
+        }
+
+        function carpismaVarMi(box1, box2) {
+            return (box1.minX < box2.maxX && box1.maxX > box2.minX &&
+                    box1.minY < box2.maxY && box1.maxY > box2.minY);
+        }
+
+        function seviyeOlustur() {
+            oklar = [];
+            seciliOk = null;
+            oyunDurduruldu = false;
+            levelSuccessMsg.style.display = "none";
+            currentLevelDisplay.innerText = level;
+
+            let okSayisi = 3;
+            let minUzunluk = 80;
+            let maxUzunluk = 120;
+
+            if (level <= 20) {
+                okSayisi = 3 + Math.floor(level / 7);
+            } else if (level <= 50) {
+                okSayisi = 6 + Math.floor((level - 20) / 10);
+            } else if (level <= 90) {
+                okSayisi = 9 + Math.floor((level - 50) / 10);
+                minUzunluk = 90; maxUzunluk = 140;
+            } else if (level <= 130) {
+                okSayisi = 13 + Math.floor((level - 90) / 10);
+                minUzunluk = 100; maxUzunluk = 150;
+            } else if (level <= 159) {
+                okSayisi = 17 + Math.floor((level - 130) / 5);
+                minUzunluk = 110; maxUzunluk = 160;
+            } else if (level === 160) {
+                okSayisi = 28; 
+                minUzunluk = 120; maxUzunluk = 170;
+            }
+
+            if (level === 160) {
+                can = 1;
+                specialWarning.innerText = "SON BÖLÜM - DİKKATLİ OL";
+            } else {
+                can = 3;
+                specialWarning.innerText = "";
+            }
+            canArayuzGuncelle();
+
+            let denemeSayisi = 0;
+            while (oklar.length < okSayisi && denemeSayisi < 3000) {
+                denemeSayisi++;
+                let uz = Math.floor(Math.random() * (maxUzunluk - minUzunluk + 1)) + minUzunluk;
+                let yonIdx = Math.floor(Math.random() * 4);
+                let padding = (level === 160) ? 15 : 35;
+                let rx = Math.floor(Math.random() * (canvas.width - padding * 2)) + padding;
+                let ry = Math.floor(Math.random() * (canvas.height - padding * 2)) + padding;
+
+                let yeniOk = new LongArrow(rx, ry, uz, yonIdx);
+                let cakisiyor = false;
+
+                for (let varOlanOk of oklar) {
+                    let tolerans = (level === 160) ? -3 : 6;
+                    let b1 = yeniOk.getBounds();
+                    let b2 = varOlanOk.getBounds();
+                    b1.minX -= tolerans; b1.maxX += tolerans;
+                    b1.minY -= tolerans; b1.maxY += tolerans;
+
+                    if (carpismaVarMi(b1, b2)) {
+                        cakisiyor = true;
+                        break;
+                    }
+                }
+
+                if (!cakisiyor) {
+                    oklar.push(yeniOk);
+                }
+            }
+        }
+
+        function canArayuzGuncelle() {
+            let kalpler = "";
+            for (let i = 0; i < can; i++) kalpler += "❤️";
+            if (kalpler === "") kalpler = "💔";
+            livesInfoDisplay.innerText = kalpler;
+            adCountDisplay.innerText = reklamHakki;
+        }
+
+        function canAzalt() {
+            can--;
+            canArayuzGuncelle();
+            if (can <= 0) {
+                oyunDurduruldu = true;
+                setTimeout(() => {
+                    if (reklamHakki > 0) {
+                        adButton.style.display = "block";
+                        noAdsMsg.innerText = "";
+                    } else {
+                        adButton.style.display = "none";
+                        noAdsMsg.innerText = "Reklam hakların bitti";
+                    }
+                    gameOverScreen.style.display = "flex";
+                }, 300);
+            }
+        }
+
+        function reklamIzleVeCanAl() {
+            if (reklamHakki <= 0) return;
+
+            adBreak({
+                type: 'reward',
+                name: 'extra_life',
+                beforeAd: () => { oyunDurduruldu = true; },
+                afterAd: () => {},
+                beforeReward: (showAdFn) => { showAdFn(); },
+                adDismissed: () => { alert("Reklam kapatıldığı için can verilmedi."); },
+                adViewed: () => {
+                    reklamHakki--;
+                    can = 1; 
+                    oyunDurduruldu = false;
+                    canArayuzGuncelle();
+                    oklar.forEach(o => { if (o.durum === "hatali") o.durum = "sabit"; });
+                    gameOverScreen.style.display = "none";
+                },
+                adBreakDone: (info) => {
+                    if(info.breakStatus === "not_ready" || info.breakStatus === "timeout") {
+                        reklamHakki--;
+                        can = 1;
+                        oyunDurduruldu = false;
+                        canArayuzGuncelle();
+                        oklar.forEach(o => { if (o.durum === "hatali") o.durum = "sabit"; });
+                        gameOverScreen.style.display = "none";
+                        alert("Can eklendi, oyun devam ediyor.");
+                    }
+                }
+            });
+        }
+
+        function oyunuYenidenBaslat() {
+            gameOverScreen.style.display = "none";
+            seviyeOlustur();
+        }
+
+        function bolumGec() {
+            oyunDurduruldu = true;
+            levelSuccessMsg.style.display = "block";
+            
+            setTimeout(() => {
+                level++;
+                if (level > 160) {
+                    alert("TEBRİKLER! TÜM KABUSLARI AŞTINIZ VE OYUNU TAMAMLADINIZ!");
+                    level = 1;
+                }
+                seviyeOlustur();
+            }, 1300);
+        }
+
+        function girdiBasladi(clientX, clientY) {
+            if (can <= 0 || oyunDurduruldu) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const tikX = (clientX - rect.left) * (canvas.width / rect.width);
+            const tikY = (clientY - rect.top) * (canvas.height / rect.height);
+
+            for (let i = oklar.length - 1; i >= 0; i--) {
+                let ok = oklar[i];
+                let bounds = ok.getBounds();
+
+                if (tikX >= bounds.minX && tikX <= bounds.maxX && tikY >= bounds.minY && tikY <= bounds.maxY) {
+                    if (ok.durum === "sabit") {
+                        seciliOk = ok;
+                        dragOffsetX = tikX - ok.x;
+                        dragOffsetY = tikY - ok.y;
+                        break;
+                    }
+                }
+            }
+        }
+
+        function girdiHareketEtti(clientX, clientY) {
+            if (!seciliOk || oyunDurduruldu) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const tikX = (clientX - rect.left) * (canvas.width / rect.width);
+            const tikY = (clientY - rect.top) * (canvas.height / rect.height);
+
+            let eskiX = seciliOk.x;
+            let eskiY = seciliOk.y;
+
+            if (seciliOk.yon.dx !== 0) {
+                seciliOk.x = tikX - dragOffsetX;
+            } else if (seciliOk.yon.dy !== 0) {
+                seciliOk.y = tikY - dragOffsetY;
+            }
+
+            let carpismaMeydanaGeldi = false;
+            let b1 = seciliOk.getBounds();
+
+            for (let digerOk of oklar) {
+                if (digerOk !== seciliOk && digerOk.durum === "sabit") {
+                    if (carpismaVarMi(b1, digerOk.getBounds())) {
+                        carpismaMeydanaGeldi = true;
+                        digerOk.durum = "hatali";
+                        break;
+                    }
+                }
+            }
+
+            if (carpismaMeydanaGeldi) {
+                seciliOk.durum = "hatali";
+                seciliOk.x = eskiX;
+                seciliOk.y = eskiY;
+                seciliOk = null;
+                canAzalt();
+            }
+        }
+
+        function girdiBitti() {
+            seciliOk = null;
+        }
+
+        canvas.addEventListener('mousedown', (e) => girdiBasladi(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => girdiHareketEtti(e.clientX, e.clientY));
+        window.addEventListener('mouseup', girdiBitti);
+
+        canvas.addEventListener('touchstart', (e) => {
+            girdiBasladi(e.touches[0].clientX, e.touches[0].clientY);
+            e.preventDefault();
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if(e.touches.length > 0) girdiHareketEtti(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        window.addEventListener('touchend', girdiBitti);
+
+        function oyunDongusu() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "rgba(63, 55, 201, 0.12)";
+            for (let i = 20; i < canvas.width; i += 30) {
+                for (let j = 20; j < canvas.height; j += 30) {
+                    ctx.fillRect(i, j, 2, 2);
+                }
+            }
+
+            oklar = oklar.filter(ok => !ok.ekranDisindaMi());
+            oklar.forEach(ok => ok.ciz());
+
+            if (oklar.length === 0 && !oyunDurduruldu) {
+                bolumGec();
+            }
+
+            requestAnimationFrame(oyunDongusu);
+        }
+
+        seviyeOlustur();
+        oyunDongusu();
+    </script>
+</body>
+</html>
